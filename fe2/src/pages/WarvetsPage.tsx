@@ -21,6 +21,10 @@ const emptyForm: WarvetPayload = {
   creationDate: "",
 };
 
+function genderChipClass(gender: string): string {
+  return gender.toLowerCase() === "female" ? "chip chip-female" : "chip chip-male";
+}
+
 export function WarvetsPage() {
   const qc = useQueryClient();
   const [searchText, setSearchText] = useState("");
@@ -123,7 +127,10 @@ export function WarvetsPage() {
 
   return (
     <section>
-      <h1>Warvets</h1>
+      <div className="section-head">
+        <h1>Warvets</h1>
+        <p>Maintain warvet records, update details, and process deceased status.</p>
+      </div>
       <form className="form-grid" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
         <input value={form.nationalId} onChange={(e) => updateField("nationalId", e.target.value)} placeholder="National ID" required />
@@ -156,30 +163,69 @@ export function WarvetsPage() {
         </label>
       </div>
 
-      {isLoading ? <p>Loading warvets...</p> : (
-        <table>
-          <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Gender</th><th>Pseudonym</th><th>Address</th><th>Phone</th><th>Account</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {data?.data.map((w, idx) => (
-              <tr key={w.id}>
-                <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                <td>{w.fullName}</td>
-                <td>{w.nationalId}</td>
-                <td>{w.gender}</td>
-                <td>{w.pseudonym}</td>
-                <td>{w.address}</td>
-                <td>{w.phoneNumber}</td>
-                <td>{w.accountNumber}</td>
-                <td>{w.isDeceased || w.deathCertificateNumber ? "Deceased" : "Active"}</td>
-                <td className="actions">
-                  <button onClick={() => setEditing(w)}>Edit</button>
-                  <button disabled={Boolean(w.isDeceased || w.deathCertificateNumber)} onClick={() => onMarkDeceased(w)}>Mark deceased</button>
-                  <button onClick={() => onDelete(w.id)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {isLoading ? (
+        <div className="skeleton-stack">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div className="skeleton-line" key={i} />
+          ))}
+        </div>
+      ) : (data?.data.length ?? 0) === 0 ? (
+        <div className="empty-state">
+          <h3>No warvets found</h3>
+          <p>Adjust filters or import data from an Excel file.</p>
+        </div>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Gender</th><th>Pseudonym</th><th>Address</th><th>Phone</th><th>Account</th><th>Status</th><th /></tr></thead>
+            <tbody>
+              {data?.data.map((w, idx) => (
+                <tr key={w.id}>
+                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td>{w.fullName}</td>
+                  <td>{w.nationalId}</td>
+                  <td><span className={genderChipClass(w.gender)}>{w.gender}</span></td>
+                  <td>{w.pseudonym}</td>
+                  <td>{w.address}</td>
+                  <td>{w.phoneNumber}</td>
+                  <td>{w.accountNumber}</td>
+                  <td>
+                    <span className={w.isDeceased || w.deathCertificateNumber ? "chip chip-danger" : "chip chip-ok"}>
+                      {w.isDeceased || w.deathCertificateNumber ? "Deceased" : "Active"}
+                    </span>
+                  </td>
+                  <td className="actions">
+                    <button
+                      className="icon-btn icon-btn-edit"
+                      title="Edit warvet"
+                      aria-label="Edit warvet"
+                      onClick={() => setEditing(w)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-warn"
+                      title="Mark deceased"
+                      aria-label="Mark deceased"
+                      disabled={Boolean(w.isDeceased || w.deathCertificateNumber)}
+                      onClick={() => onMarkDeceased(w)}
+                    >
+                      ✚
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-delete"
+                      title="Delete warvet"
+                      aria-label="Delete warvet"
+                      onClick={() => onDelete(w.id)}
+                    >
+                      🗑
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="pager">

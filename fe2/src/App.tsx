@@ -20,10 +20,7 @@ function Protected({ children }: { children: React.ReactNode }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="app-shell">
-      <Nav />
-      <main className="content">{children}</main>
-    </div>
+    <Nav>{children}</Nav>
   );
 }
 

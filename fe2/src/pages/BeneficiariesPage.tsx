@@ -121,7 +121,10 @@ export function BeneficiariesPage() {
 
   return (
     <section>
-      <h1>Beneficiaries</h1>
+      <div className="section-head">
+        <h1>Beneficiaries</h1>
+        <p>Manage beneficiary records, pension details, and status workflows.</p>
+      </div>
       <form className="form-grid" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
         <input value={form.nationalId} onChange={(e) => updateField("nationalId", e.target.value)} placeholder="National ID" required />
@@ -151,28 +154,63 @@ export function BeneficiariesPage() {
         </label>
       </div>
 
-      {isLoading ? <p>Loading beneficiaries...</p> : (
-        <table>
-          <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Pension</th><th>Address</th><th>Phone</th><th>Account</th><th /></tr></thead>
-          <tbody>
-            {data?.data.map((b, idx) => (
-              <tr key={b.id}>
-                <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                <td>{b.fullName}</td>
-                <td>{b.nationalId}</td>
-                <td>{b.pensionNumber}</td>
-                <td>{b.address}</td>
-                <td>{b.phoneNumber}</td>
-                <td>{b.accountNumber}</td>
-                <td className="actions">
-                  <button onClick={() => setEditing(b)}>Edit</button>
-                  <button onClick={() => onMarkDeceased(b)}>Mark deceased</button>
-                  <button onClick={() => onDelete(b.id)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {isLoading ? (
+        <div className="skeleton-stack">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div className="skeleton-line" key={i} />
+          ))}
+        </div>
+      ) : (data?.data.length ?? 0) === 0 ? (
+        <div className="empty-state">
+          <h3>No beneficiaries found</h3>
+          <p>Adjust filters or import beneficiary records from Excel.</p>
+        </div>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Pension</th><th>Address</th><th>Phone</th><th>Account</th><th>Status</th><th /></tr></thead>
+            <tbody>
+              {data?.data.map((b, idx) => (
+                <tr key={b.id}>
+                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td>{b.fullName}</td>
+                  <td>{b.nationalId}</td>
+                  <td>{b.pensionNumber}</td>
+                  <td>{b.address}</td>
+                  <td>{b.phoneNumber}</td>
+                  <td>{b.accountNumber}</td>
+                  <td><span className="chip chip-ok">Active</span></td>
+                  <td className="actions">
+                    <button
+                      className="icon-btn icon-btn-edit"
+                      title="Edit beneficiary"
+                      aria-label="Edit beneficiary"
+                      onClick={() => setEditing(b)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-warn"
+                      title="Mark deceased"
+                      aria-label="Mark deceased"
+                      onClick={() => onMarkDeceased(b)}
+                    >
+                      ✚
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-delete"
+                      title="Delete beneficiary"
+                      aria-label="Delete beneficiary"
+                      onClick={() => onDelete(b.id)}
+                    >
+                      🗑
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="pager">

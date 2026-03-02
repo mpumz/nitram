@@ -6,6 +6,17 @@ import type { Role, User } from "../types";
 
 const roles: Role[] = ["User", "Admin", "SuperAdmin"];
 
+function roleChipClass(role: Role): string {
+  switch (role) {
+    case "SuperAdmin":
+      return "chip chip-danger";
+    case "Admin":
+      return "chip chip-warn";
+    default:
+      return "chip chip-info";
+  }
+}
+
 export function UsersPage() {
   const qc = useQueryClient();
   const [searchText, setSearchText] = useState("");
@@ -76,7 +87,10 @@ export function UsersPage() {
 
   return (
     <section>
-      <h1>Users</h1>
+      <div className="section-head">
+        <h1>Users</h1>
+        <p>Manage access, roles, and account lifecycle for system operators.</p>
+      </div>
       <form className="form-grid" onSubmit={onSubmit}>
         <input placeholder="Full name" value={fullname} onChange={(e) => setFullname(e.target.value)} required />
         <input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} required />
@@ -99,25 +113,52 @@ export function UsersPage() {
         </select>
       </div>
 
-      {isLoading ? <p>Loading users...</p> : (
-        <table>
-          <thead><tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Date</th><th /></tr></thead>
-          <tbody>
-            {data?.data.map((u, idx) => (
-              <tr key={u.id}>
-                <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                <td>{u.fullname}</td>
-                <td>{u.username}</td>
-                <td>{u.role}</td>
-                <td>{u.creationdate ?? ""}</td>
-                <td className="actions">
-                  <button onClick={() => setForEdit(u)}>Edit</button>
-                  <button onClick={() => onDelete(u.id)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {isLoading ? (
+        <div className="skeleton-stack">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div className="skeleton-line" key={i} />
+          ))}
+        </div>
+      ) : (data?.data.length ?? 0) === 0 ? (
+        <div className="empty-state">
+          <h3>No users found</h3>
+          <p>Try a different search term or create a new account.</p>
+        </div>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Date</th><th /></tr></thead>
+            <tbody>
+              {data?.data.map((u, idx) => (
+                <tr key={u.id}>
+                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td>{u.fullname}</td>
+                  <td>{u.username}</td>
+                  <td><span className={roleChipClass(u.role)}>{u.role}</span></td>
+                  <td>{u.creationdate ?? ""}</td>
+                  <td className="actions">
+                    <button
+                      className="icon-btn icon-btn-edit"
+                      title="Edit user"
+                      aria-label="Edit user"
+                      onClick={() => setForEdit(u)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-btn icon-btn-delete"
+                      title="Delete user"
+                      aria-label="Delete user"
+                      onClick={() => onDelete(u.id)}
+                    >
+                      🗑
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="pager">
