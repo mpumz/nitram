@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createWarvet, deleteWarvet, listWarvets, markWarvetDeceased, updateWarvet } from "../lib/api";
+import { readSheetRows } from "../lib/excel";
+import type { Warvet } from "../types";
+
+type WarvetPayload = Omit<Warvet, "id">;
+
+const requiredKeys = ["fullName", "nationalId", "gender", "pseudonym", "address", "phoneNumber", "accountNumber"] as const;
+
+const emptyForm: WarvetPayload = {
+  fullName: "",
+  nationalId: "",
+  gender: "Male",
+  pseudonym: "",
+  address: "",
+  phoneNumber: "",
+  accountNumber: "",
+  createdBy: 1,
+  creationDate: "",
+};
+
+export function WarvetsPage() {
+  const qc = useQueryClient();
+  const [searchText, setSearchText] = useState("");
+  const [sortBy, setSortBy] = useState("id_desc");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const [editing, setEditing] = useState<Warvet | null>(null);
+  const [form, setForm] = useState<WarvetPayload>(emptyForm);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["warvets", searchText, sortBy, pageNumber, pageSize],
+    queryFn: () => listWarvets({ searchText, sortBy, pageNumber, pageSize }),
+  });
+
+  useEffect(() => {
+    if (editing) {
+      setForm({
+        fullName: editing.fullName,
+        nationalId: editing.nationalId,
+        gender: editing.gender,
+        pseudonym: editing.pseudonym,
+        address: editing.address,
+        phoneNumber: editing.phoneNumber,
+        accountNumber: editing.accountNumber,
+        createdBy: 1,
+        creationDate: editing.creationDate ?? "",
+      });
+    } else {
+      setForm(emptyForm);
+    }
+  }, [editing]);
+
+  const totalPages = useMemo(() => Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)), [data?.total, pageSize]);
+
+  function updateField<K extends keyof WarvetPayload>(key: K, value: WarvetPayload[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const payload = { ...form, createdBy: 1, creationDate: new Date().toISOString().slice(0, 10) };
+    if (editing) {
+      await updateWarvet(editing.id, payload);
+    } else {
+      await createWarvet(payload);
+    }
+    setEditing(null);
+    await qc.invalidateQueries({ queryKey: ["warvets"] });
+  }
+
+  async function onDelete(id: number) {
+    if (!confirm("Delete warvet?")) return;
+    await deleteWarvet(id);
+    await qc.invalidateQueries({ queryKey: ["warvets"] });
+  }
+
+  async function onMarkDeceased(w: Warvet) {
+    const cert = prompt(`Death certificate number for ${w.fullName}`);
+    if (!cert) return;
+    await markWarvetDeceased(w.id, cert);
+    await qc.invalidateQueries({ queryKey: ["warvets"] });
+  }
+
+  async function onImport(file: File | null) {
+    if (!file) return;
+    const rows = await readSheetRows(file);
+
+    let ok = 0;
+    let skipped = 0;
+
+    for (const row of rows) {
+      const payload: Record<string, string | number> = {
+        createdBy: 1,
+        creationDate: new Date().toISOString().slice(0, 10),
+      };
+
+      for (const k of requiredKeys) {
+        const v = String(row[k] ?? "").trim();
+        payload[k] = v;
+      }
+
+      const missing = requiredKeys.some((k) => !String(payload[k] ?? "").trim());
+      if (missing) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await createWarvet(payload);
+        ok += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    alert(`Warvets import complete: ${ok} inserted, ${skipped} skipped`);
+    await qc.invalidateQueries({ queryKey: ["warvets"] });
+  }
+
+  return (
+    <section>
+      <h1>Warvets</h1>
+      <form className="form-grid" onSubmit={save}>
+        <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
+        <input value={form.nationalId} onChange={(e) => updateField("nationalId", e.target.value)} placeholder="National ID" required />
+        <input value={form.pseudonym} onChange={(e) => updateField("pseudonym", e.target.value)} placeholder="Pseudonym" required />
+        <select value={form.gender} onChange={(e) => updateField("gender", e.target.value)}>
+          <option>Male</option><option>Female</option>
+        </select>
+        <input value={form.address} onChange={(e) => updateField("address", e.target.value)} placeholder="Address" required />
+        <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
+        <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
+        <button type="submit">{editing ? "Update" : "Create"}</button>
+        {editing ? <button type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+      </form>
+
+      <div className="toolbar">
+        <input placeholder="Search warvets" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+          <option value="id_desc">Newest</option>
+          <option value="fullName">Name asc</option>
+          <option value="fullName_desc">Name desc</option>
+          <option value="gender">Gender asc</option>
+          <option value="creationDate_desc">Date desc</option>
+        </select>
+        <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+          <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
+        </select>
+        <label className="file-btn">
+          Import Excel
+          <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => onImport(e.target.files?.[0] ?? null)} />
+        </label>
+      </div>
+
+      {isLoading ? <p>Loading warvets...</p> : (
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Gender</th><th>Pseudonym</th><th>Address</th><th>Phone</th><th>Account</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {data?.data.map((w, idx) => (
+              <tr key={w.id}>
+                <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
+                <td>{w.fullName}</td>
+                <td>{w.nationalId}</td>
+                <td>{w.gender}</td>
+                <td>{w.pseudonym}</td>
+                <td>{w.address}</td>
+                <td>{w.phoneNumber}</td>
+                <td>{w.accountNumber}</td>
+                <td>{w.isDeceased || w.deathCertificateNumber ? "Deceased" : "Active"}</td>
+                <td className="actions">
+                  <button onClick={() => setEditing(w)}>Edit</button>
+                  <button disabled={Boolean(w.isDeceased || w.deathCertificateNumber)} onClick={() => onMarkDeceased(w)}>Mark deceased</button>
+                  <button onClick={() => onDelete(w.id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <div className="pager">
+        <button disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
+        <span>Page {pageNumber} / {totalPages}</span>
+        <button disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
+      </div>
+    </section>
+  );
+}

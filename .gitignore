@@ -1,0 +1,20 @@
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Local temp office files
+~$*.xlsx
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# PHP/composer
+vendor/
+
+# Logs/runtime
+logs/
+*.log

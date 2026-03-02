@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createBeneficiary, deleteBeneficiary, listBeneficiaries, markBeneficiaryDeceased, updateBeneficiary } from "../lib/api";
+import { readSheetRows } from "../lib/excel";
+import type { Beneficiary } from "../types";
+
+type BeneficiaryPayload = Omit<Beneficiary, "id">;
+
+const requiredKeys = ["fullName", "nationalId", "pensionNumber", "address", "phoneNumber", "accountNumber"] as const;
+
+const emptyForm: BeneficiaryPayload = {
+  fullName: "",
+  nationalId: "",
+  pensionNumber: "",
+  address: "",
+  phoneNumber: "",
+  accountNumber: "",
+  createdBy: 1,
+  creationDate: "",
+};
+
+export function BeneficiariesPage() {
+  const qc = useQueryClient();
+  const [searchText, setSearchText] = useState("");
+  const [sortBy, setSortBy] = useState("id_desc");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const [editing, setEditing] = useState<Beneficiary | null>(null);
+  const [form, setForm] = useState<BeneficiaryPayload>(emptyForm);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["beneficiaries", searchText, sortBy, pageNumber, pageSize],
+    queryFn: () => listBeneficiaries({ searchText, sortBy, pageNumber, pageSize }),
+  });
+
+  useEffect(() => {
+    if (editing) {
+      setForm({
+        fullName: editing.fullName,
+        nationalId: editing.nationalId,
+        pensionNumber: editing.pensionNumber,
+        address: editing.address,
+        phoneNumber: editing.phoneNumber,
+        accountNumber: editing.accountNumber,
+        createdBy: 1,
+        creationDate: editing.creationDate ?? "",
+      });
+    } else {
+      setForm(emptyForm);
+    }
+  }, [editing]);
+
+  const totalPages = useMemo(() => Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)), [data?.total, pageSize]);
+
+  function updateField<K extends keyof BeneficiaryPayload>(key: K, value: BeneficiaryPayload[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const payload = { ...form, createdBy: 1, creationDate: new Date().toISOString().slice(0, 10) };
+    if (editing) {
+      await updateBeneficiary(editing.id, payload);
+    } else {
+      await createBeneficiary(payload);
+    }
+    setEditing(null);
+    await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+  }
+
+  async function onDelete(id: number) {
+    if (!confirm("Delete beneficiary?")) return;
+    await deleteBeneficiary(id);
+    await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+  }
+
+  async function onMarkDeceased(b: Beneficiary) {
+    const cert = prompt(`Death certificate number for ${b.fullName}`);
+    if (!cert) return;
+    await markBeneficiaryDeceased(b.id, cert);
+    await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+  }
+
+  async function onImport(file: File | null) {
+    if (!file) return;
+    const rows = await readSheetRows(file);
+
+    let ok = 0;
+    let skipped = 0;
+
+    for (const row of rows) {
+      const payload: Record<string, string | number> = {
+        createdBy: 1,
+        creationDate: new Date().toISOString().slice(0, 10),
+      };
+
+      for (const k of requiredKeys) {
+        const v = String(row[k] ?? "").trim();
+        payload[k] = v;
+      }
+
+      const missing = requiredKeys.some((k) => !String(payload[k] ?? "").trim());
+      if (missing) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await createBeneficiary(payload);
+        ok += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    alert(`Beneficiaries import complete: ${ok} inserted, ${skipped} skipped`);
+    await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+  }
+
+  return (
+    <section>
+      <h1>Beneficiaries</h1>
+      <form className="form-grid" onSubmit={save}>
+        <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
+        <input value={form.nationalId} onChange={(e) => updateField("nationalId", e.target.value)} placeholder="National ID" required />
+        <input value={form.pensionNumber} onChange={(e) => updateField("pensionNumber", e.target.value)} placeholder="Pension Number" required />
+        <input value={form.address} onChange={(e) => updateField("address", e.target.value)} placeholder="Address" required />
+        <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
+        <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
+        <button type="submit">{editing ? "Update" : "Create"}</button>
+        {editing ? <button type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+      </form>
+
+      <div className="toolbar">
+        <input placeholder="Search beneficiaries" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+          <option value="id_desc">Newest</option>
+          <option value="fullName">Name asc</option>
+          <option value="fullName_desc">Name desc</option>
+          <option value="pensionNumber">Pension asc</option>
+          <option value="creationDate_desc">Date desc</option>
+        </select>
+        <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+          <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
+        </select>
+        <label className="file-btn">
+          Import Excel
+          <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => onImport(e.target.files?.[0] ?? null)} />
+        </label>
+      </div>
+
+      {isLoading ? <p>Loading beneficiaries...</p> : (
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>National ID</th><th>Pension</th><th>Address</th><th>Phone</th><th>Account</th><th /></tr></thead>
+          <tbody>
+            {data?.data.map((b, idx) => (
+              <tr key={b.id}>
+                <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
+                <td>{b.fullName}</td>
+                <td>{b.nationalId}</td>
+                <td>{b.pensionNumber}</td>
+                <td>{b.address}</td>
+                <td>{b.phoneNumber}</td>
+                <td>{b.accountNumber}</td>
+                <td className="actions">
+                  <button onClick={() => setEditing(b)}>Edit</button>
+                  <button onClick={() => onMarkDeceased(b)}>Mark deceased</button>
+                  <button onClick={() => onDelete(b.id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <div className="pager">
+        <button disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
+        <span>Page {pageNumber} / {totalPages}</span>
+        <button disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,7 @@
+{
+    "require": {
+        "leafs/leaf": "^3.6",
+        "leafs/cors": "^1.1",
+        "leafs/logger": "^1.3"
+    }
+}
