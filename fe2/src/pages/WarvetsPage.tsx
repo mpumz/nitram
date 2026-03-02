@@ -130,6 +130,7 @@ export function WarvetsPage() {
       <div className="section-head">
         <h1>Warvets</h1>
         <p>Maintain warvet records, update details, and process deceased status.</p>
+        <span className="record-meta">Total records: {data?.total ?? 0}</span>
       </div>
       <form className="form-grid" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
@@ -142,21 +143,30 @@ export function WarvetsPage() {
         <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
         <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
       </form>
 
-      <div className="toolbar">
-        <input placeholder="Search warvets" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-          <option value="id_desc">Newest</option>
-          <option value="fullName">Name asc</option>
-          <option value="fullName_desc">Name desc</option>
-          <option value="gender">Gender asc</option>
-          <option value="creationDate_desc">Date desc</option>
-        </select>
-        <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-          <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
-        </select>
+      <div className="toolbar toolbar-modern">
+        <label className="control search-control">
+          <span>Search</span>
+          <input placeholder="Name, ID, pseudonym..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        </label>
+        <label className="control">
+          <span>Sort by</span>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="id_desc">Newest</option>
+            <option value="fullName">Name asc</option>
+            <option value="fullName_desc">Name desc</option>
+            <option value="gender">Gender asc</option>
+            <option value="creationDate_desc">Date desc</option>
+          </select>
+        </label>
+        <label className="control control-small">
+          <span>Page size</span>
+          <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+            <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
+          </select>
+        </label>
         <label className="file-btn">
           Import Excel
           <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => onImport(e.target.files?.[0] ?? null)} />
@@ -181,20 +191,20 @@ export function WarvetsPage() {
             <tbody>
               {data?.data.map((w, idx) => (
                 <tr key={w.id}>
-                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td>{w.fullName}</td>
-                  <td>{w.nationalId}</td>
-                  <td><span className={genderChipClass(w.gender)}>{w.gender}</span></td>
-                  <td>{w.pseudonym}</td>
-                  <td>{w.address}</td>
-                  <td>{w.phoneNumber}</td>
-                  <td>{w.accountNumber}</td>
-                  <td>
+                  <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td data-label="Name">{w.fullName}</td>
+                  <td data-label="National ID">{w.nationalId}</td>
+                  <td data-label="Gender"><span className={genderChipClass(w.gender)}>{w.gender}</span></td>
+                  <td data-label="Pseudonym">{w.pseudonym}</td>
+                  <td data-label="Address">{w.address}</td>
+                  <td data-label="Phone">{w.phoneNumber}</td>
+                  <td data-label="Account">{w.accountNumber}</td>
+                  <td data-label="Status">
                     <span className={w.isDeceased || w.deathCertificateNumber ? "chip chip-danger" : "chip chip-ok"}>
                       {w.isDeceased || w.deathCertificateNumber ? "Deceased" : "Active"}
                     </span>
                   </td>
-                  <td className="actions">
+                  <td data-label="Actions" className="actions">
                     <button
                       className="icon-btn icon-btn-edit"
                       title="Edit warvet"
@@ -229,9 +239,9 @@ export function WarvetsPage() {
       )}
 
       <div className="pager">
-        <button disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
+        <button className="btn-secondary" disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
         <span>Page {pageNumber} / {totalPages}</span>
-        <button disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
+        <button className="btn-secondary" disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
       </div>
     </section>
   );

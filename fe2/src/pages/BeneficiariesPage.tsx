@@ -124,6 +124,7 @@ export function BeneficiariesPage() {
       <div className="section-head">
         <h1>Beneficiaries</h1>
         <p>Manage beneficiary records, pension details, and status workflows.</p>
+        <span className="record-meta">Total records: {data?.total ?? 0}</span>
       </div>
       <form className="form-grid" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
@@ -133,21 +134,30 @@ export function BeneficiariesPage() {
         <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
         <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
       </form>
 
-      <div className="toolbar">
-        <input placeholder="Search beneficiaries" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-          <option value="id_desc">Newest</option>
-          <option value="fullName">Name asc</option>
-          <option value="fullName_desc">Name desc</option>
-          <option value="pensionNumber">Pension asc</option>
-          <option value="creationDate_desc">Date desc</option>
-        </select>
-        <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-          <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
-        </select>
+      <div className="toolbar toolbar-modern">
+        <label className="control search-control">
+          <span>Search</span>
+          <input placeholder="Name, national ID, pension..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        </label>
+        <label className="control">
+          <span>Sort by</span>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="id_desc">Newest</option>
+            <option value="fullName">Name asc</option>
+            <option value="fullName_desc">Name desc</option>
+            <option value="pensionNumber">Pension asc</option>
+            <option value="creationDate_desc">Date desc</option>
+          </select>
+        </label>
+        <label className="control control-small">
+          <span>Page size</span>
+          <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+            <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
+          </select>
+        </label>
         <label className="file-btn">
           Import Excel
           <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => onImport(e.target.files?.[0] ?? null)} />
@@ -172,15 +182,15 @@ export function BeneficiariesPage() {
             <tbody>
               {data?.data.map((b, idx) => (
                 <tr key={b.id}>
-                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td>{b.fullName}</td>
-                  <td>{b.nationalId}</td>
-                  <td>{b.pensionNumber}</td>
-                  <td>{b.address}</td>
-                  <td>{b.phoneNumber}</td>
-                  <td>{b.accountNumber}</td>
-                  <td><span className="chip chip-ok">Active</span></td>
-                  <td className="actions">
+                  <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td data-label="Name">{b.fullName}</td>
+                  <td data-label="National ID">{b.nationalId}</td>
+                  <td data-label="Pension">{b.pensionNumber}</td>
+                  <td data-label="Address">{b.address}</td>
+                  <td data-label="Phone">{b.phoneNumber}</td>
+                  <td data-label="Account">{b.accountNumber}</td>
+                  <td data-label="Status"><span className="chip chip-ok">Active</span></td>
+                  <td data-label="Actions" className="actions">
                     <button
                       className="icon-btn icon-btn-edit"
                       title="Edit beneficiary"
@@ -214,9 +224,9 @@ export function BeneficiariesPage() {
       )}
 
       <div className="pager">
-        <button disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
+        <button className="btn-secondary" disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
         <span>Page {pageNumber} / {totalPages}</span>
-        <button disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
+        <button className="btn-secondary" disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
       </div>
     </section>
   );

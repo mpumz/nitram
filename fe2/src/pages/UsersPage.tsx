@@ -90,6 +90,7 @@ export function UsersPage() {
       <div className="section-head">
         <h1>Users</h1>
         <p>Manage access, roles, and account lifecycle for system operators.</p>
+        <span className="record-meta">Total records: {data?.total ?? 0}</span>
       </div>
       <form className="form-grid" onSubmit={onSubmit}>
         <input placeholder="Full name" value={fullname} onChange={(e) => setFullname(e.target.value)} required />
@@ -97,20 +98,29 @@ export function UsersPage() {
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>{roles.map((r) => <option key={r}>{r}</option>)}</select>
         <input placeholder={editing ? "Password (optional)" : "Password"} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required={!editing} />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
       </form>
 
-      <div className="toolbar">
-        <input placeholder="Search users" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-          <option value="id_desc">Newest</option>
-          <option value="fullname">Name asc</option>
-          <option value="fullname_desc">Name desc</option>
-          <option value="creationdate_desc">Date desc</option>
-        </select>
-        <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-          <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
-        </select>
+      <div className="toolbar toolbar-modern">
+        <label className="control search-control">
+          <span>Search</span>
+          <input placeholder="Name, username, role..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+        </label>
+        <label className="control">
+          <span>Sort by</span>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <option value="id_desc">Newest</option>
+            <option value="fullname">Name asc</option>
+            <option value="fullname_desc">Name desc</option>
+            <option value="creationdate_desc">Date desc</option>
+          </select>
+        </label>
+        <label className="control control-small">
+          <span>Page size</span>
+          <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+            <option value={5}>5</option><option value={10}>10</option><option value={25}>25</option>
+          </select>
+        </label>
       </div>
 
       {isLoading ? (
@@ -131,12 +141,12 @@ export function UsersPage() {
             <tbody>
               {data?.data.map((u, idx) => (
                 <tr key={u.id}>
-                  <td>{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td>{u.fullname}</td>
-                  <td>{u.username}</td>
-                  <td><span className={roleChipClass(u.role)}>{u.role}</span></td>
-                  <td>{u.creationdate ?? ""}</td>
-                  <td className="actions">
+                  <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
+                  <td data-label="Name">{u.fullname}</td>
+                  <td data-label="Username">{u.username}</td>
+                  <td data-label="Role"><span className={roleChipClass(u.role)}>{u.role}</span></td>
+                  <td data-label="Date">{u.creationdate ?? ""}</td>
+                  <td data-label="Actions" className="actions">
                     <button
                       className="icon-btn icon-btn-edit"
                       title="Edit user"
@@ -162,9 +172,9 @@ export function UsersPage() {
       )}
 
       <div className="pager">
-        <button disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
+        <button className="btn-secondary" disabled={pageNumber <= 1} onClick={() => setPageNumber((p) => p - 1)}>Prev</button>
         <span>Page {pageNumber} / {totalPages}</span>
-        <button disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
+        <button className="btn-secondary" disabled={pageNumber >= totalPages} onClick={() => setPageNumber((p) => p + 1)}>Next</button>
       </div>
     </section>
   );

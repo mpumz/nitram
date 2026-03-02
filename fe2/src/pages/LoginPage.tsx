@@ -32,6 +32,7 @@ export function LoginPage() {
     <div className="login-wrap">
       <form className="login-card" onSubmit={onSubmit}>
         <h1>Nitram Login</h1>
+        <p className="login-sub">Secure access to operations and records.</p>
         {error ? <p className="error">{error}</p> : null}
         <label>
           Username
