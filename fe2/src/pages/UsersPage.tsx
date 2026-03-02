@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createUser, deleteUser, listUsers, updateUser } from "../lib/api";
+import { ActionMenu } from "../components/ActionMenu";
+import { toProperCase } from "../lib/text";
 import type { Role, User } from "../types";
 
 const roles: Role[] = ["User", "Admin", "SuperAdmin"];
@@ -35,14 +37,13 @@ export function UsersPage() {
     queryFn: () => listUsers({ searchText, sortBy, pageNumber, pageSize }),
   });
 
-  useEffect(() => {
-    if (!editing) {
-      setFullname("");
-      setUsername("");
-      setRole("User");
-      setPassword("");
-    }
-  }, [editing]);
+  function clearEdit() {
+    setEditing(null);
+    setFullname("");
+    setUsername("");
+    setRole("User");
+    setPassword("");
+  }
 
   function setForEdit(u: User) {
     setEditing(u);
@@ -73,7 +74,7 @@ export function UsersPage() {
       });
     }
 
-    setEditing(null);
+    clearEdit();
     await qc.invalidateQueries({ queryKey: ["users"] });
   }
 
@@ -98,7 +99,7 @@ export function UsersPage() {
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>{roles.map((r) => <option key={r}>{r}</option>)}</select>
         <input placeholder={editing ? "Password (optional)" : "Password"} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required={!editing} />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={clearEdit}>Cancel edit</button> : null}
       </form>
 
       <div className="toolbar toolbar-modern">
@@ -142,27 +143,18 @@ export function UsersPage() {
               {data?.data.map((u, idx) => (
                 <tr key={u.id}>
                   <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td data-label="Name">{u.fullname}</td>
+                  <td data-label="Name">{toProperCase(u.fullname)}</td>
                   <td data-label="Username">{u.username}</td>
                   <td data-label="Role"><span className={roleChipClass(u.role)}>{u.role}</span></td>
                   <td data-label="Date">{u.creationdate ?? ""}</td>
                   <td data-label="Actions" className="actions">
-                    <button
-                      className="icon-btn icon-btn-edit"
-                      title="Edit user"
-                      aria-label="Edit user"
-                      onClick={() => setForEdit(u)}
-                    >
-                      ✎
-                    </button>
-                    <button
-                      className="icon-btn icon-btn-delete"
-                      title="Delete user"
-                      aria-label="Delete user"
-                      onClick={() => onDelete(u.id)}
-                    >
-                      🗑
-                    </button>
+                    <ActionMenu
+                      label={`Actions for ${u.fullname}`}
+                      items={[
+                        { label: "Edit user", onClick: () => setForEdit(u) },
+                        { label: "Delete user", onClick: () => onDelete(u.id), tone: "danger" },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

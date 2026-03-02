@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createBeneficiary, deleteBeneficiary, listBeneficiaries, markBeneficiaryDeceased, updateBeneficiary } from "../lib/api";
+import { ActionMenu } from "../components/ActionMenu";
 import { readSheetRows } from "../lib/excel";
+import { toProperCase } from "../lib/text";
 import type { Beneficiary } from "../types";
 
 type BeneficiaryPayload = Omit<Beneficiary, "id">;
@@ -35,22 +37,24 @@ export function BeneficiariesPage() {
     queryFn: () => listBeneficiaries({ searchText, sortBy, pageNumber, pageSize }),
   });
 
-  useEffect(() => {
-    if (editing) {
-      setForm({
-        fullName: editing.fullName,
-        nationalId: editing.nationalId,
-        pensionNumber: editing.pensionNumber,
-        address: editing.address,
-        phoneNumber: editing.phoneNumber,
-        accountNumber: editing.accountNumber,
-        createdBy: 1,
-        creationDate: editing.creationDate ?? "",
-      });
-    } else {
-      setForm(emptyForm);
-    }
-  }, [editing]);
+  function startEdit(b: Beneficiary) {
+    setEditing(b);
+    setForm({
+      fullName: b.fullName,
+      nationalId: b.nationalId,
+      pensionNumber: b.pensionNumber,
+      address: b.address,
+      phoneNumber: b.phoneNumber,
+      accountNumber: b.accountNumber,
+      createdBy: 1,
+      creationDate: b.creationDate ?? "",
+    });
+  }
+
+  function clearEdit() {
+    setEditing(null);
+    setForm(emptyForm);
+  }
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)), [data?.total, pageSize]);
 
@@ -66,7 +70,7 @@ export function BeneficiariesPage() {
     } else {
       await createBeneficiary(payload);
     }
-    setEditing(null);
+    clearEdit();
     await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
   }
 
@@ -134,7 +138,7 @@ export function BeneficiariesPage() {
         <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
         <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={clearEdit}>Cancel edit</button> : null}
       </form>
 
       <div className="toolbar toolbar-modern">
@@ -183,38 +187,22 @@ export function BeneficiariesPage() {
               {data?.data.map((b, idx) => (
                 <tr key={b.id}>
                   <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td data-label="Name">{b.fullName}</td>
+                  <td data-label="Name">{toProperCase(b.fullName)}</td>
                   <td data-label="National ID">{b.nationalId}</td>
                   <td data-label="Pension">{b.pensionNumber}</td>
-                  <td data-label="Address">{b.address}</td>
+                  <td data-label="Address">{toProperCase(b.address)}</td>
                   <td data-label="Phone">{b.phoneNumber}</td>
                   <td data-label="Account">{b.accountNumber}</td>
                   <td data-label="Status"><span className="chip chip-ok">Active</span></td>
                   <td data-label="Actions" className="actions">
-                    <button
-                      className="icon-btn icon-btn-edit"
-                      title="Edit beneficiary"
-                      aria-label="Edit beneficiary"
-                      onClick={() => setEditing(b)}
-                    >
-                      ✎
-                    </button>
-                    <button
-                      className="icon-btn icon-btn-warn"
-                      title="Mark deceased"
-                      aria-label="Mark deceased"
-                      onClick={() => onMarkDeceased(b)}
-                    >
-                      ✚
-                    </button>
-                    <button
-                      className="icon-btn icon-btn-delete"
-                      title="Delete beneficiary"
-                      aria-label="Delete beneficiary"
-                      onClick={() => onDelete(b.id)}
-                    >
-                      🗑
-                    </button>
+                    <ActionMenu
+                      label={`Actions for ${b.fullName}`}
+                      items={[
+                        { label: "Edit beneficiary", onClick: () => startEdit(b) },
+                        { label: "Mark deceased", onClick: () => onMarkDeceased(b), tone: "warn" },
+                        { label: "Delete beneficiary", onClick: () => onDelete(b.id), tone: "danger" },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

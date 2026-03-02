@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createWarvet, deleteWarvet, listWarvets, markWarvetDeceased, updateWarvet } from "../lib/api";
+import { ActionMenu } from "../components/ActionMenu";
 import { readSheetRows } from "../lib/excel";
+import { toProperCase } from "../lib/text";
 import type { Warvet } from "../types";
 
 type WarvetPayload = Omit<Warvet, "id">;
@@ -25,6 +27,10 @@ function genderChipClass(gender: string): string {
   return gender.toLowerCase() === "female" ? "chip chip-female" : "chip chip-male";
 }
 
+function genderLabel(gender: string): string {
+  return gender.toLowerCase().startsWith("f") ? "F" : "M";
+}
+
 export function WarvetsPage() {
   const qc = useQueryClient();
   const [searchText, setSearchText] = useState("");
@@ -40,23 +46,25 @@ export function WarvetsPage() {
     queryFn: () => listWarvets({ searchText, sortBy, pageNumber, pageSize }),
   });
 
-  useEffect(() => {
-    if (editing) {
-      setForm({
-        fullName: editing.fullName,
-        nationalId: editing.nationalId,
-        gender: editing.gender,
-        pseudonym: editing.pseudonym,
-        address: editing.address,
-        phoneNumber: editing.phoneNumber,
-        accountNumber: editing.accountNumber,
-        createdBy: 1,
-        creationDate: editing.creationDate ?? "",
-      });
-    } else {
-      setForm(emptyForm);
-    }
-  }, [editing]);
+  function startEdit(w: Warvet) {
+    setEditing(w);
+    setForm({
+      fullName: w.fullName,
+      nationalId: w.nationalId,
+      gender: w.gender,
+      pseudonym: w.pseudonym,
+      address: w.address,
+      phoneNumber: w.phoneNumber,
+      accountNumber: w.accountNumber,
+      createdBy: 1,
+      creationDate: w.creationDate ?? "",
+    });
+  }
+
+  function clearEdit() {
+    setEditing(null);
+    setForm(emptyForm);
+  }
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)), [data?.total, pageSize]);
 
@@ -72,7 +80,7 @@ export function WarvetsPage() {
     } else {
       await createWarvet(payload);
     }
-    setEditing(null);
+    clearEdit();
     await qc.invalidateQueries({ queryKey: ["warvets"] });
   }
 
@@ -127,23 +135,28 @@ export function WarvetsPage() {
 
   return (
     <section>
-      <div className="section-head">
-        <h1>Warvets</h1>
-        <p>Maintain warvet records, update details, and process deceased status.</p>
-        <span className="record-meta">Total records: {data?.total ?? 0}</span>
+      <div className="section-head section-head-hero">
+        <div>
+          <h1>Warvets</h1>
+          <p>Maintain warvet records, update details, and process deceased status.</p>
+        </div>
+        <div className="record-meta-card">
+          <span>Total records</span>
+          <strong>{data?.total ?? 0}</strong>
+        </div>
       </div>
-      <form className="form-grid" onSubmit={save}>
+      <form className="form-grid warvets-form" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />
         <input value={form.nationalId} onChange={(e) => updateField("nationalId", e.target.value)} placeholder="National ID" required />
         <input value={form.pseudonym} onChange={(e) => updateField("pseudonym", e.target.value)} placeholder="Pseudonym" required />
-        <select value={form.gender} onChange={(e) => updateField("gender", e.target.value)}>
+        <select className="gender-select" value={form.gender} onChange={(e) => updateField("gender", e.target.value)}>
           <option>Male</option><option>Female</option>
         </select>
         <input value={form.address} onChange={(e) => updateField("address", e.target.value)} placeholder="Address" required />
         <input value={form.phoneNumber} onChange={(e) => updateField("phoneNumber", e.target.value)} placeholder="Phone" required />
         <input value={form.accountNumber} onChange={(e) => updateField("accountNumber", e.target.value)} placeholder="Account" required />
         <button type="submit">{editing ? "Update" : "Create"}</button>
-        {editing ? <button className="btn-secondary" type="button" onClick={() => setEditing(null)}>Cancel edit</button> : null}
+        {editing ? <button className="btn-secondary" type="button" onClick={clearEdit}>Cancel edit</button> : null}
       </form>
 
       <div className="toolbar toolbar-modern">
@@ -192,11 +205,11 @@ export function WarvetsPage() {
               {data?.data.map((w, idx) => (
                 <tr key={w.id}>
                   <td data-label="#">{(pageNumber - 1) * pageSize + idx + 1}</td>
-                  <td data-label="Name">{w.fullName}</td>
+                  <td data-label="Name">{toProperCase(w.fullName)}</td>
                   <td data-label="National ID">{w.nationalId}</td>
-                  <td data-label="Gender"><span className={genderChipClass(w.gender)}>{w.gender}</span></td>
-                  <td data-label="Pseudonym">{w.pseudonym}</td>
-                  <td data-label="Address">{w.address}</td>
+                  <td data-label="Gender"><span className={genderChipClass(w.gender)}>{genderLabel(w.gender)}</span></td>
+                  <td data-label="Pseudonym">{toProperCase(w.pseudonym)}</td>
+                  <td data-label="Address">{toProperCase(w.address)}</td>
                   <td data-label="Phone">{w.phoneNumber}</td>
                   <td data-label="Account">{w.accountNumber}</td>
                   <td data-label="Status">
@@ -205,31 +218,19 @@ export function WarvetsPage() {
                     </span>
                   </td>
                   <td data-label="Actions" className="actions">
-                    <button
-                      className="icon-btn icon-btn-edit"
-                      title="Edit warvet"
-                      aria-label="Edit warvet"
-                      onClick={() => setEditing(w)}
-                    >
-                      ✎
-                    </button>
-                    <button
-                      className="icon-btn icon-btn-warn"
-                      title="Mark deceased"
-                      aria-label="Mark deceased"
-                      disabled={Boolean(w.isDeceased || w.deathCertificateNumber)}
-                      onClick={() => onMarkDeceased(w)}
-                    >
-                      ✚
-                    </button>
-                    <button
-                      className="icon-btn icon-btn-delete"
-                      title="Delete warvet"
-                      aria-label="Delete warvet"
-                      onClick={() => onDelete(w.id)}
-                    >
-                      🗑
-                    </button>
+                    <ActionMenu
+                      label={`Actions for ${w.fullName}`}
+                      items={[
+                        { label: "Edit warvet", onClick: () => startEdit(w) },
+                        {
+                          label: "Mark deceased",
+                          onClick: () => onMarkDeceased(w),
+                          tone: "warn",
+                          disabled: Boolean(w.isDeceased || w.deathCertificateNumber),
+                        },
+                        { label: "Delete warvet", onClick: () => onDelete(w.id), tone: "danger" },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

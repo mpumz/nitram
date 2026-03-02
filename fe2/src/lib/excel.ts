@@ -28,7 +28,7 @@ const NORMALIZE_MAP: Record<string, string> = {
 };
 
 function keyify(v: string): string {
-  return v.toLowerCase().replace(/[\s_\-\/.]+/g, "").trim();
+  return v.toLowerCase().replace(/[\s_./-]+/g, "").trim();
 }
 
 function normalizeHeader(header: unknown): string | null {
