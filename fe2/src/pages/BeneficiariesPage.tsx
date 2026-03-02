@@ -125,10 +125,15 @@ export function BeneficiariesPage() {
 
   return (
     <section>
-      <div className="section-head">
-        <h1>Beneficiaries</h1>
-        <p>Manage beneficiary records, pension details, and status workflows.</p>
-        <span className="record-meta">Total records: {data?.total ?? 0}</span>
+      <div className="section-head section-head-hero">
+        <div>
+          <h1>Beneficiaries</h1>
+          <p>Manage beneficiary records, pension details, and status workflows.</p>
+        </div>
+        <div className="record-meta-card">
+          <span>Total records</span>
+          <strong>{data?.total ?? 0}</strong>
+        </div>
       </div>
       <form className="form-grid" onSubmit={save}>
         <input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} placeholder="Full Name" required />

@@ -92,6 +92,21 @@ export async function markBeneficiaryDeceased(id: number, deathCertificateNumber
   });
 }
 
+function extractCount(payload: unknown): number {
+  if (typeof payload === "number") return payload;
+  if (typeof payload === "string") {
+    const n = Number(payload);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if (Array.isArray(payload)) return payload.length;
+  if (payload && typeof payload === "object") {
+    const p = payload as Record<string, unknown>;
+    const n = Number(p.total ?? p.count ?? p.value ?? 0);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
 export async function dashboardCounts() {
   const [male, female, ben, dec, users] = await Promise.all([
     api.get("dashboard/male"),
@@ -102,10 +117,10 @@ export async function dashboardCounts() {
   ]);
 
   return {
-    male: Array.isArray(male.data) ? male.data.length : 0,
-    female: Array.isArray(female.data) ? female.data.length : 0,
-    beneficiaries: Array.isArray(ben.data) ? ben.data.length : 0,
-    deceased: Number(dec.data?.total ?? 0),
-    users: Array.isArray(users.data) ? users.data.length : 0,
+    male: extractCount(male.data),
+    female: extractCount(female.data),
+    beneficiaries: extractCount(ben.data),
+    deceased: extractCount(dec.data),
+    users: extractCount(users.data),
   };
 }

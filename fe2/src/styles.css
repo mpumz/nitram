@@ -311,35 +311,77 @@ p {
   background: var(--surface-strong);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 0.8rem;
+  padding: 1.05rem;
+  min-height: 130px;
   box-shadow: 0 3px 12px rgba(23, 37, 84, 0.05);
 }
 
 .card h3 {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
 .card p {
-  margin-top: 0.4rem;
-  font-size: 1.7rem;
+  margin-top: 0.55rem;
+  font-size: 2rem;
   font-weight: 800;
   color: #113f4a;
 }
 
 .card-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.2rem;
-  height: 1.2rem;
-  border-radius: 999px;
-  background: #e3f4f4;
+  display: inline-block;
   color: #0f766e;
-  font-size: 0.84rem;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.card-male {
+  background: linear-gradient(165deg, #e0edff, #c9dcff);
+  border-color: #aac4f3;
+}
+
+.card-male .card-icon {
+  color: #274f98;
+}
+
+.card-female {
+  background: linear-gradient(165deg, #eee4ff, #dccbff);
+  border-color: #c5aff2;
+}
+
+.card-female .card-icon {
+  color: #513a99;
+}
+
+.card-beneficiaries {
+  background: linear-gradient(165deg, #fff3c8, #ffe596);
+  border-color: #d9bf5e;
+}
+
+.card-beneficiaries .card-icon {
+  color: #7a5600;
+}
+
+.card-deceased {
+  background: linear-gradient(165deg, #ffe7e7, #ffd1d1);
+  border-color: #dfb0b0;
+}
+
+.card-deceased .card-icon {
+  color: #a73333;
+}
+
+.card-users {
+  background: linear-gradient(165deg, #e0f4e8, #c8e6d5);
+  border-color: #a8d1bc;
+}
+
+.card-users .card-icon {
+  color: #18663d;
 }
 
 .insights-grid {

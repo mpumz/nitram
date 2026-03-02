@@ -41,11 +41,11 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="cards">
-          <article className="card"><h3><span className="card-icon">♂</span>Male Warvets</h3><p>{data?.male ?? 0}</p></article>
-          <article className="card"><h3><span className="card-icon">♀</span>Female Warvets</h3><p>{data?.female ?? 0}</p></article>
-          <article className="card"><h3><span className="card-icon">◎</span>Beneficiaries</h3><p>{data?.beneficiaries ?? 0}</p></article>
-          <article className="card"><h3><span className="card-icon">✚</span>Deceased</h3><p>{data?.deceased ?? 0}</p></article>
-          <article className="card"><h3><span className="card-icon">⌘</span>Users</h3><p>{data?.users ?? 0}</p></article>
+          <article className="card card-male"><h3><span className="card-icon">♂</span>Male Warvets</h3><p>{data?.male ?? 0}</p></article>
+          <article className="card card-female"><h3><span className="card-icon">♀</span>Female Warvets</h3><p>{data?.female ?? 0}</p></article>
+          <article className="card card-beneficiaries"><h3><span className="card-icon">◎</span>Beneficiaries</h3><p>{data?.beneficiaries ?? 0}</p></article>
+          <article className="card card-deceased"><h3><span className="card-icon">✚</span>Deceased</h3><p>{data?.deceased ?? 0}</p></article>
+          <article className="card card-users"><h3><span className="card-icon">⌘</span>Users</h3><p>{data?.users ?? 0}</p></article>
         </div>
       )}
       {!isLoading ? (

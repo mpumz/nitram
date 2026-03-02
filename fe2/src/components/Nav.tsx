@@ -40,7 +40,6 @@ export function Nav({ children }: { children: React.ReactNode }) {
           <div className="user-inline">
             <div className="user-meta">
               <strong>{user?.fullname}</strong>
-              <p>{user?.role}</p>
             </div>
             <button
               className="logout-link"
